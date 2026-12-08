@@ -92,7 +92,7 @@ class SystemHealthController extends Controller
                 . "print(json.dumps(data))";
 
             try {
-                $probeResult = Process::timeout(5)->run([$pythonBinary, '-c', $probeScript]);
+                $probeResult = Process::env($this->getProcessEnv())->timeout(5)->run([$pythonBinary, '-c', $probeScript]);
                 if ($probeResult->successful()) {
                     $parsed = json_decode(trim($probeResult->output()), true);
                     if (is_array($parsed)) {
@@ -120,16 +120,7 @@ class SystemHealthController extends Controller
             fclose($fp);
         }
 
-        $pid = null;
-        if ($portActive) {
-            try {
-                $pidRes = Process::timeout(3)->run([
-                    'powershell', '-Command',
-                    "Get-NetTCPConnection -LocalPort {$dicomPort} -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -First 1"
-                ]);
-                $pid = trim($pidRes->output()) ?: null;
-            } catch (\Throwable $e) {}
-        }
+        $pid = $portActive ? $this->getPortListenerPid($dicomPort) : null;
 
         $dicomStatus = [
             'running'   => $portActive,
@@ -187,37 +178,56 @@ class SystemHealthController extends Controller
         }
 
         if ($action === 'stop' || $action === 'restart') {
-            // Hentikan proses listener pada port 4242 & proses python hyu_dicom_server
-            try {
-                Process::timeout(5)->run([
-                    'powershell', '-Command',
-                    "Get-NetTCPConnection -LocalPort {$dicomPort} -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id \$_.OwningProcess -Force -ErrorAction SilentlyContinue }; " .
-                    "Get-CimInstance Win32_Process | Where-Object { \$_.CommandLine -like '*hyu_dicom_server.py*' -and \$_.Name -notlike '*powershell*' } | ForEach-Object { Stop-Process -Id \$_.ProcessId -Force -ErrorAction SilentlyContinue }"
-                ]);
-            } catch (\Throwable $e) {}
-
-            usleep(600000); // 0.6 detik
+            // Hentikan proses listener pada port DICOM secara aman tanpa bergantung pada PowerShell
+            $this->stopDicomListener($dicomPort);
+            usleep(500000); // 0.5 detik
         }
 
         if ($action === 'start') {
             // Bersihkan listener lawas jika ada proses orphan yang masih mengunci port
-            try {
-                Process::timeout(5)->run([
-                    'powershell', '-Command',
-                    "Get-NetTCPConnection -LocalPort {$dicomPort} -ErrorAction SilentlyContinue | ForEach-Object { Stop-Process -Id \$_.OwningProcess -Force -ErrorAction SilentlyContinue }"
-                ]);
-            } catch (\Throwable $e) {}
-
+            $this->stopDicomListener($dicomPort);
             usleep(300000); // 0.3 detik
         }
 
         if ($action === 'start' || $action === 'restart') {
-            // Jalankan hyu_dicom_server.py di background Windows tanpa window console
+            // Jalankan hyu_dicom_server.py di background tanpa bergantung pada PowerShell
             try {
-                $pyCmd = $python ?: 'python';
-                $baseDir = base_path();
-                $startScript = "Start-Process -FilePath '{$pyCmd}' -ArgumentList '{$script}' -WorkingDirectory '{$baseDir}' -WindowStyle Hidden";
-                Process::timeout(5)->run(['powershell', '-Command', $startScript]);
+                $pyCmd     = $python ?: 'python';
+                $baseDir   = base_path();
+                $dicomHost = env('DICOM_HOST', '0.0.0.0');
+                $dicomAe   = env('DICOM_AE_TITLE', 'HYU_PACS');
+                $logFile   = storage_path('logs/dicom_server.log');
+
+                if (PHP_OS_FAMILY === 'Windows') {
+                    $cmd = sprintf(
+                        'start /B /D %s "" %s -u %s --host %s --port %d --ae %s > %s 2>&1',
+                        escapeshellarg($baseDir),
+                        escapeshellarg($pyCmd),
+                        escapeshellarg($script),
+                        escapeshellarg($dicomHost),
+                        $dicomPort,
+                        escapeshellarg($dicomAe),
+                        escapeshellarg($logFile)
+                    );
+                    $handle = @popen($cmd, 'r');
+                    if (is_resource($handle)) {
+                        pclose($handle);
+                    } else {
+                        throw new \RuntimeException('Gagal menjalankan proses background server DICOM.');
+                    }
+                } else {
+                    $cmd = sprintf(
+                        'cd %s && nohup %s -u %s --host %s --port %d --ae %s > %s 2>&1 &',
+                        escapeshellarg($baseDir),
+                        escapeshellarg($pyCmd),
+                        escapeshellarg($script),
+                        escapeshellarg($dicomHost),
+                        $dicomPort,
+                        escapeshellarg($dicomAe),
+                        escapeshellarg($logFile)
+                    );
+                    exec($cmd);
+                }
             } catch (\Throwable $e) {
                 return response()->json([
                     'status'  => 'error',
@@ -225,9 +235,9 @@ class SystemHealthController extends Controller
                 ], 500);
             }
 
-            // Polling cek apakah port sudah bind (hingga 2.5 detik)
+            // Polling cek apakah port sudah bind (hingga ~4 detik)
             $portActive = false;
-            for ($attempt = 0; $attempt < 10; $attempt++) {
+            for ($attempt = 0; $attempt < 16; $attempt++) {
                 usleep(250000); // 250ms
                 $fp = @fsockopen('127.0.0.1', $dicomPort, $errno, $errstr, 0.2);
                 if (is_resource($fp)) {
@@ -246,16 +256,7 @@ class SystemHealthController extends Controller
             fclose($fp);
         }
 
-        $pid = null;
-        if ($portActive) {
-            try {
-                $pidRes = Process::timeout(3)->run([
-                    'powershell', '-Command',
-                    "Get-NetTCPConnection -LocalPort {$dicomPort} -State Listen -ErrorAction SilentlyContinue | Select-Object -ExpandProperty OwningProcess -First 1"
-                ]);
-                $pid = trim($pidRes->output()) ?: null;
-            } catch (\Throwable $e) {}
-        }
+        $pid = $portActive ? $this->getPortListenerPid($dicomPort) : null;
 
         $pidSuffix = $pid ? " (PID: {$pid})" : "";
         $msgMap = [
@@ -306,7 +307,7 @@ class SystemHealthController extends Controller
             . "    print('FAILED:CONNECT_REJECTED:0')\n";
 
         try {
-            $result = Process::timeout(6)->run([$python, '-c', $pingScript]);
+            $result = Process::env($this->getProcessEnv())->timeout(6)->run([$python, '-c', $pingScript]);
             $out = trim($result->output());
 
             if (str_starts_with($out, 'SUCCESS:')) {
@@ -335,6 +336,63 @@ class SystemHealthController extends Controller
                 'message' => 'Terjadi kesalahan saat menguji C-ECHO: ' . $e->getMessage(),
             ], 500);
         }
+    }
+
+    /**
+     * Dapatkan environment variables lengkap agar utility Windows (netstat, python, dll) berjalan normal di bawah php artisan serve
+     */
+    private function getProcessEnv(): array
+    {
+        $env = getenv();
+        if (!is_array($env)) {
+            $env = [];
+        }
+
+        if (PHP_OS_FAMILY === 'Windows') {
+            $env['SystemRoot'] = $env['SystemRoot'] ?? ($env['SYSTEMROOT'] ?? 'C:\\Windows');
+            $env['WINDIR']     = $env['WINDIR'] ?? $env['SystemRoot'];
+            $env['ComSpec']    = $env['ComSpec'] ?? ($env['SystemRoot'] . '\\system32\\cmd.exe');
+        }
+
+        return $env;
+    }
+
+    /**
+     * Ambil PID proses yang sedang LISTENING pada port tertentu menggunakan netstat (tanpa PowerShell)
+     */
+    private function getPortListenerPid(int $port): ?string
+    {
+        try {
+            $res = Process::env($this->getProcessEnv())->timeout(3)->run(['netstat', '-ano', '-p', 'TCP']);
+            if (!$res->successful()) {
+                return null;
+            }
+
+            foreach (preg_split('/\r?\n/', $res->output()) as $line) {
+                if (preg_match('/^\s*TCP\s+\S+:' . $port . '\s+\S+\s+LISTENING\s+(\d+)\s*$/i', $line, $matches)) {
+                    if ((int) $matches[1] > 0) {
+                        return $matches[1];
+                    }
+                }
+            }
+        } catch (\Throwable $e) {}
+
+        return null;
+    }
+
+    /**
+     * Hentikan proses listener DICOM pada port tertentu menggunakan taskkill (tanpa PowerShell)
+     */
+    private function stopDicomListener(int $port): void
+    {
+        $pid = $this->getPortListenerPid($port);
+        if (!$pid) {
+            return;
+        }
+
+        try {
+            Process::env($this->getProcessEnv())->timeout(5)->run(['taskkill', '/F', '/T', '/PID', $pid]);
+        } catch (\Throwable $e) {}
     }
 
     /**
