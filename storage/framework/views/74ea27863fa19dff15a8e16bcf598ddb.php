@@ -3140,7 +3140,8 @@
                             </select>
                         </div>
                         <button type="button" class="btn-cine-mode active" id="btnCineLoop1" onclick="toggleCineLoopMode(1)" title="Mode Pengulangan Loop">🔁</button>
-                        <a id="cineVideoLink1" href="#" target="_blank" class="btn-cine-video-export" style="display: none;" title="Unduh Video MP4 Cine">⬇ MP4</a>
+                        <button type="button" id="cinePreviewBtn1" onclick="openMp4PreviewModal(1)" class="btn-cine-video-export" style="display: none; cursor: pointer;" title="Putar Video MP4 Cine">▶ MP4</button>
+                        <a id="cineVideoLink1" href="#" download class="btn-cine-video-export" style="display: none;" title="Unduh Video MP4 Cine">⬇ MP4</a>
                     </div>
                 </div>
             </div>
@@ -3223,7 +3224,8 @@
                             </select>
                         </div>
                         <button type="button" class="btn-cine-mode active" id="btnCineLoop2" onclick="toggleCineLoopMode(2)" title="Mode Pengulangan Loop">🔁</button>
-                        <a id="cineVideoLink2" href="#" target="_blank" class="btn-cine-video-export" style="display: none;" title="Unduh Video MP4 Cine">⬇ MP4</a>
+                        <button type="button" id="cinePreviewBtn2" onclick="openMp4PreviewModal(2)" class="btn-cine-video-export" style="display: none; cursor: pointer;" title="Putar Video MP4 Cine">▶ MP4</button>
+                        <a id="cineVideoLink2" href="#" download class="btn-cine-video-export" style="display: none;" title="Unduh Video MP4 Cine">⬇ MP4</a>
                     </div>
                 </div>
             </div>
@@ -4247,7 +4249,11 @@
         function loadSeriesToVpByIndex(targetVp, seriesIndex) {
             if (!patientSeriesData || !patientSeriesData[seriesIndex]) return;
             const s = patientSeriesData[seriesIndex];
-            loadSeriesToVp(targetVp, s.image_path, s.name, s.study, s.station, s.matrix, s.id, s);
+            let resolvedImg = s.image_url || s.image_path || '';
+            if (resolvedImg && !resolvedImg.startsWith('http') && !resolvedImg.startsWith('/')) {
+                resolvedImg = '/' + resolvedImg;
+            }
+            loadSeriesToVp(targetVp, resolvedImg, s.name, s.study, s.station, s.matrix, s.id, s);
         }
 
         function loadSeriesActiveByIndex(seriesIndex) {
@@ -4266,15 +4272,20 @@
             const display = document.getElementById(`cineFrameDisplay${vpId}`);
             const fpsSelect = document.getElementById(`cineFps${vpId}`);
             const videoLink = document.getElementById(`cineVideoLink${vpId}`);
+            const previewBtn = document.getElementById(`cinePreviewBtn${vpId}`);
 
             if (isCine) {
                 const frames = series.frames;
                 const fps = parseFloat(series.cine_fps) || 19.0;
+                const streamUrl = series.video_stream_url || series.video_path || null;
+                const downloadUrl = series.video_download_url || series.video_path || null;
+
                 vpState[vpId].isCine = true;
                 vpState[vpId].cineFrames = frames;
                 vpState[vpId].cineFps = fps;
                 vpState[vpId].currentFrame = 0;
-                vpState[vpId].videoUrl = series.video_path || null;
+                vpState[vpId].videoUrl = streamUrl;
+                vpState[vpId].videoDownloadUrl = downloadUrl;
 
                 if (playerBar) playerBar.style.display = 'flex';
                 if (hudBadge) hudBadge.style.display = 'block';
@@ -4291,9 +4302,13 @@
                         fpsSelect.value = roundedFps;
                     }
                 }
+                if (previewBtn) {
+                    previewBtn.style.display = streamUrl ? 'inline-flex' : 'none';
+                }
                 if (videoLink) {
-                    if (series.video_path) {
-                        videoLink.href = series.video_path;
+                    if (downloadUrl) {
+                        videoLink.href = downloadUrl;
+                        videoLink.setAttribute('download', '');
                         videoLink.style.display = 'inline-flex';
                     } else {
                         videoLink.style.display = 'none';
@@ -4304,8 +4319,12 @@
                 vpState[vpId].isCine = false;
                 vpState[vpId].cineFrames = [];
                 vpState[vpId].currentFrame = 0;
+                vpState[vpId].videoUrl = null;
+                vpState[vpId].videoDownloadUrl = null;
                 if (playerBar) playerBar.style.display = 'none';
                 if (hudBadge) hudBadge.style.display = 'none';
+                if (previewBtn) previewBtn.style.display = 'none';
+                if (videoLink) videoLink.style.display = 'none';
             }
         }
 
@@ -8153,6 +8172,41 @@
         </div>
     </div>
 
+    <!-- Modal Pemutar & Unduh Video MP4 Cine -->
+    <div class="modal-backdrop" id="mp4PreviewModal" onclick="if(event.target === this) closeMp4PreviewModal()">
+        <div class="modal-content" style="max-width: 760px;">
+            <div class="modal-header">
+                <div style="display: flex; align-items: center; gap: 0.6rem;">
+                    <div>
+                        <div style="font-size: 0.95rem; font-weight: 700; color: #f8fafc;">🎬 Pemutar Video MP4 Cine</div>
+                        <div id="mp4ModalMeta" style="font-size: 0.725rem; color: #38bdf8; font-family: 'JetBrains Mono', monospace;">H.264 MP4 Cine</div>
+                    </div>
+                </div>
+                <button onclick="closeMp4PreviewModal()" style="background: none; border: none; color: #94a3b8; font-size: 1.25rem; cursor: pointer;">✕</button>
+            </div>
+            <div class="modal-body" style="padding: 1rem; background: #020617; text-align: center;">
+                <video id="mp4PreviewPlayer" controls autoplay loop playsinline
+                       onerror="document.getElementById('mp4PreviewError').style.display='block';"
+                       style="width: 100%; max-height: 68vh; border-radius: 8px; background: #000; outline: none; box-shadow: 0 4px 20px rgba(0,0,0,0.6);">
+                </video>
+                <div id="mp4PreviewError" style="display: none; margin-top: 0.75rem; padding: 0.65rem 0.9rem; border-radius: 6px; background: rgba(239, 68, 68, 0.14); border: 1px solid rgba(239, 68, 68, 0.4); color: #fca5a5; font-size: 0.78rem;">
+                    Browser gagal memutar stream secara langsung. Silakan klik tombol Unduh MP4 di bawah untuk memutar di pemutar media lokal.
+                </div>
+            </div>
+            <div style="padding: 0.75rem 1.25rem; background: #0f172a; border-top: 1px solid #1e293b; display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                <div style="display: flex; gap: 0.5rem;">
+                    <a id="mp4ModalDownloadBtn" href="#" download class="btn-action-primary" style="padding: 0.45rem 1rem; font-size: 0.78rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;">
+                        ⬇ Unduh File .MP4
+                    </a>
+                    <a id="mp4ModalNewTabBtn" href="#" target="_blank" class="tool-btn" style="padding: 0.45rem 0.9rem; font-size: 0.78rem; text-decoration: none; display: inline-flex; align-items: center; gap: 0.35rem;">
+                        ↗ Buka di Tab Baru
+                    </a>
+                </div>
+                <button type="button" onclick="closeMp4PreviewModal()" class="tool-btn" style="padding: 0.45rem 1rem;">Tutup</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         function openDicomConfigModal() {
             document.getElementById('dicomConfigModal').style.display = 'flex';
@@ -8160,6 +8214,50 @@
 
         function closeDicomConfigModal() {
             document.getElementById('dicomConfigModal').style.display = 'none';
+        }
+
+        function openMp4PreviewModal(vpId) {
+            const state = vpState[vpId];
+            if (!state || !state.videoUrl) return;
+            const modal = document.getElementById('mp4PreviewModal');
+            const video = document.getElementById('mp4PreviewPlayer');
+            const errBox = document.getElementById('mp4PreviewError');
+            const dlBtn = document.getElementById('mp4ModalDownloadBtn');
+            const tabBtn = document.getElementById('mp4ModalNewTabBtn');
+            const metaLbl = document.getElementById('mp4ModalMeta');
+
+            if (errBox) errBox.style.display = 'none';
+            if (metaLbl) {
+                const count = (state.cineFrames || []).length;
+                metaLbl.innerText = `H.264 MP4 Cine • ${count} Frames @ ${state.cineFps || 15} FPS`;
+            }
+            if (dlBtn) {
+                dlBtn.href = state.videoDownloadUrl || state.videoUrl;
+                dlBtn.setAttribute('download', '');
+            }
+            if (tabBtn) {
+                tabBtn.href = state.videoUrl;
+            }
+            if (video) {
+                video.src = state.videoUrl;
+                video.load();
+                const playPromise = video.play();
+                if (playPromise && typeof playPromise.catch === 'function') {
+                    playPromise.catch(() => {});
+                }
+            }
+            if (modal) modal.style.display = 'flex';
+        }
+
+        function closeMp4PreviewModal() {
+            const modal = document.getElementById('mp4PreviewModal');
+            const video = document.getElementById('mp4PreviewPlayer');
+            if (video) {
+                video.pause();
+                video.removeAttribute('src');
+                video.load();
+            }
+            if (modal) modal.style.display = 'none';
         }
 
         function saveDicomNodeConfig(e) {

@@ -1370,6 +1370,16 @@
             ✅ {{ session('success') }}
         </div>
     @endif
+    @if(session('error'))
+        <div class="alert-success" style="background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5;">
+            ⚠️ {{ session('error') }}
+        </div>
+    @endif
+    @if($errors->any())
+        <div class="alert-success" style="background: rgba(239, 68, 68, 0.12); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5;">
+            ⚠️ {{ $errors->first() }}
+        </div>
+    @endif
 
     <!-- Header Section -->
     <header class="header">
@@ -1385,12 +1395,12 @@
             <a href="{{ route('system.start') }}" class="btn btn-secondary" style="border-color: rgba(56, 189, 248, 0.45); color: #38bdf8; font-weight: 700; text-decoration: none;">
                 ⚡ Status & Kesiapan Sistem
             </a>
-            <!-- Form Upload Berkas DICOM / .CIN -->
+            <!-- Form Upload Berkas DICOM / .CIN / MP4 -->
             <form action="{{ route('scans.import-dicom') }}" method="POST" enctype="multipart/form-data" id="formImportDicom" style="display: inline-block; margin: 0;">
                 @csrf
-                <input type="file" name="dicom_file" id="inputDicomFile" accept=".dcm,.cin,.dicom" style="display: none;" onchange="document.getElementById('formImportDicom').submit()">
-                <button type="button" class="btn btn-secondary" onclick="document.getElementById('inputDicomFile').click()" title="Unggah file DICOM (.dcm) atau Cine Loop USG (.cin) untuk langsung dibuka di Viewer" style="border-color: rgba(16, 185, 129, 0.45); color: #34d399; font-weight: 700;">
-                    🎬 Impor DICOM / .CIN
+                <input type="file" name="dicom_file" id="inputDicomFile" accept=".dcm,.cin,.dicom,.mp4,.mov,.avi,.webm" style="display: none;" onchange="if(this.files && this.files.length){ const b=document.getElementById('btnImportDicom'); if(b){b.disabled=true; b.innerText='⏳ Mengimpor...';} document.getElementById('formImportDicom').submit(); }">
+                <button type="button" id="btnImportDicom" class="btn btn-secondary" onclick="document.getElementById('inputDicomFile').click()" title="Unggah file DICOM (.dcm), Cine Loop (.cin), atau Video Medis (.mp4) untuk langsung dibuka di Viewer" style="border-color: rgba(16, 185, 129, 0.45); color: #34d399; font-weight: 700;">
+                    🎬 Impor DICOM / .CIN / MP4
                 </button>
             </form>
             <button class="btn btn-primary" onclick="openOrderModal()">

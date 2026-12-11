@@ -228,22 +228,25 @@ class PatientScanController extends Controller
             $primaryCine = $this->resolveCineData($scan, $isUsg, $primaryImagePath);
 
             $primarySeries = [
-                'id'          => 'series-1',
-                'name'        => $scan->modality ?: ($isUsg ? 'USG Abdomen' : 'Thorax PA (CR)'),
-                'modality'    => $isUsg ? 'US / Ultrasonografi' : 'CR / Rontgen Dada',
-                'badge'       => $isUsg ? 'US' : 'CR',
-                'badge_color' => '#38bdf8',
-                'study'       => $scan->study_description ?: ($isUsg ? 'Pemeriksaan USG Hepar & Abdomen Upper' : 'Pemeriksaan Paru & Jantung PA'),
-                'station'     => $scan->station_name ?: ($isUsg ? 'USG_MINDRAY_02' : 'FUJIFILM_FDR_01'),
-                'matrix'      => $isUsg ? ($primaryCine['is_cine'] ? "Cine {$primaryCine['frame_count']} Frames ({$primaryCine['cine_fps']} FPS)" : 'B-Mode 3.5MHz (1920x1080)') : '2048 x 2048',
-                'image_path'  => $primaryImagePath,
-                'has_image'   => true,
-                'is_primary'  => true,
-                'is_cine'     => $primaryCine['is_cine'],
-                'frame_count' => $primaryCine['frame_count'],
-                'cine_fps'    => $primaryCine['cine_fps'],
-                'video_path'  => $primaryCine['video_path'],
-                'frames'      => $primaryCine['frames'],
+                'id'                 => 'series-1',
+                'name'               => $scan->modality ?: ($isUsg ? 'USG Abdomen' : 'Thorax PA (CR)'),
+                'modality'           => $isUsg ? 'US / Ultrasonografi' : 'CR / Rontgen Dada',
+                'badge'              => $isUsg ? 'US' : 'CR',
+                'badge_color'        => '#38bdf8',
+                'study'              => $scan->study_description ?: ($isUsg ? 'Pemeriksaan USG Hepar & Abdomen Upper' : 'Pemeriksaan Paru & Jantung PA'),
+                'station'            => $scan->station_name ?: ($isUsg ? 'USG_MINDRAY_02' : 'FUJIFILM_FDR_01'),
+                'matrix'             => $primaryCine['is_cine'] ? "Cine {$primaryCine['frame_count']} Frames ({$primaryCine['cine_fps']} FPS)" : ($isUsg ? 'B-Mode 3.5MHz (1920x1080)' : '2048 x 2048'),
+                'image_path'         => $primaryImagePath,
+                'image_url'          => asset($primaryImagePath),
+                'has_image'          => true,
+                'is_primary'         => true,
+                'is_cine'            => $primaryCine['is_cine'],
+                'frame_count'        => $primaryCine['frame_count'],
+                'cine_fps'           => $primaryCine['cine_fps'],
+                'video_path'         => $primaryCine['video_path'],
+                'video_stream_url'   => $primaryCine['video_stream_url'],
+                'video_download_url' => $primaryCine['video_download_url'],
+                'frames'             => $primaryCine['frames'],
             ];
 
             // Pasien Demo #1 tetap disiapkan 2 seri untuk keperluan demo komparasi multimodal
@@ -251,25 +254,28 @@ class PatientScanController extends Controller
             if ($scan->id === 1) {
                 $secIsUsg = !$isUsg;
                 $secImagePath = $isUsg ? 'scan-assets/raw_toraks.jpg' : 'scan-assets/usg_cine/sample_usg_poster.jpg';
-                $secCine = $this->resolveCineData($scan, $secIsUsg, $secImagePath);
+                $secCine = $this->resolveCineData($scan, $secIsUsg, $secImagePath, true);
 
                 $secondarySeries = [
-                    'id'          => 'series-2',
-                    'name'        => $isUsg ? 'Thorax PA (CR)' : 'USG Abdomen (Cine)',
-                    'modality'    => $isUsg ? 'CR / Rontgen Dada' : 'US / Ultrasonografi',
-                    'badge'       => $isUsg ? 'CR' : 'US',
-                    'badge_color' => '#38bdf8',
-                    'study'       => $isUsg ? 'Pemeriksaan Paru & Jantung PA' : 'Pemeriksaan USG Hepar & Abdomen Upper (Cine Loop)',
-                    'station'     => $isUsg ? 'FUJIFILM_FDR' : 'USG_MINDRAY_02',
-                    'matrix'      => $isUsg ? '2048 x 2048' : "Cine {$secCine['frame_count']} Frames ({$secCine['cine_fps']} FPS)",
-                    'image_path'  => $secImagePath,
-                    'has_image'   => true,
-                    'is_primary'  => false,
-                    'is_cine'     => $secCine['is_cine'],
-                    'frame_count' => $secCine['frame_count'],
-                    'cine_fps'    => $secCine['cine_fps'],
-                    'video_path'  => $secCine['video_path'],
-                    'frames'      => $secCine['frames'],
+                    'id'                 => 'series-2',
+                    'name'               => $isUsg ? 'Thorax PA (CR)' : 'USG Abdomen (Cine)',
+                    'modality'           => $isUsg ? 'CR / Rontgen Dada' : 'US / Ultrasonografi',
+                    'badge'              => $isUsg ? 'CR' : 'US',
+                    'badge_color'        => '#38bdf8',
+                    'study'              => $isUsg ? 'Pemeriksaan Paru & Jantung PA' : 'Pemeriksaan USG Hepar & Abdomen Upper (Cine Loop)',
+                    'station'            => $isUsg ? 'FUJIFILM_FDR' : 'USG_MINDRAY_02',
+                    'matrix'             => $isUsg ? '2048 x 2048' : "Cine {$secCine['frame_count']} Frames ({$secCine['cine_fps']} FPS)",
+                    'image_path'         => $secImagePath,
+                    'image_url'          => asset($secImagePath),
+                    'has_image'          => true,
+                    'is_primary'         => false,
+                    'is_cine'            => $secCine['is_cine'],
+                    'frame_count'        => $secCine['frame_count'],
+                    'cine_fps'           => $secCine['cine_fps'],
+                    'video_path'         => $secCine['video_path'],
+                    'video_stream_url'   => $secCine['video_stream_url'],
+                    'video_download_url' => $secCine['video_download_url'],
+                    'frames'             => $secCine['frames'],
                 ];
                 $patientSeries = [$primarySeries, $secondarySeries];
             } else {
@@ -291,22 +297,25 @@ class PatientScanController extends Controller
                     $rCine = $this->resolveCineData($rScan, $rIsUsg, $rImgPath);
 
                     $patientSeries[] = [
-                        'id'          => 'series-' . ($rIdx + 2),
-                        'name'        => $rScan->modality ?: 'Seri Tambahan',
-                        'modality'    => $rIsUsg ? 'US / Ultrasonografi' : 'CR / Rontgen Dada',
-                        'badge'       => $rIsUsg ? 'US' : 'CR',
-                        'badge_color' => '#38bdf8',
-                        'study'       => $rScan->study_description ?: 'Pemeriksaan Lanjutan',
-                        'station'     => $rScan->station_name ?: 'STATION_01',
-                        'matrix'      => $rCine['is_cine'] ? "Cine {$rCine['frame_count']} Frames" : 'DICOM Series',
-                        'image_path'  => $rImgPath,
-                        'has_image'   => true,
-                        'is_primary'  => false,
-                        'is_cine'     => $rCine['is_cine'],
-                        'frame_count' => $rCine['frame_count'],
-                        'cine_fps'    => $rCine['cine_fps'],
-                        'video_path'  => $rCine['video_path'],
-                        'frames'      => $rCine['frames'],
+                        'id'                 => 'series-' . ($rIdx + 2),
+                        'name'               => $rScan->modality ?: 'Seri Tambahan',
+                        'modality'           => $rIsUsg ? 'US / Ultrasonografi' : 'CR / Rontgen Dada',
+                        'badge'              => $rIsUsg ? 'US' : 'CR',
+                        'badge_color'        => '#38bdf8',
+                        'study'              => $rScan->study_description ?: 'Pemeriksaan Lanjutan',
+                        'station'            => $rScan->station_name ?: 'STATION_01',
+                        'matrix'             => $rCine['is_cine'] ? "Cine {$rCine['frame_count']} Frames" : 'DICOM Series',
+                        'image_path'         => $rImgPath,
+                        'image_url'          => asset($rImgPath),
+                        'has_image'          => true,
+                        'is_primary'         => false,
+                        'is_cine'            => $rCine['is_cine'],
+                        'frame_count'        => $rCine['frame_count'],
+                        'cine_fps'           => $rCine['cine_fps'],
+                        'video_path'         => $rCine['video_path'],
+                        'video_stream_url'   => $rCine['video_stream_url'],
+                        'video_download_url' => $rCine['video_download_url'],
+                        'frames'             => $rCine['frames'],
                     ];
                 }
             }
@@ -1184,12 +1193,11 @@ class PatientScanController extends Controller
     }
 
     /**
-     * Resolusi Data Cine Loop Multi-Frame (.CIN / .DCM)
+     * Resolusi Data Cine Loop Multi-Frame (.CIN / .DCM / .MP4)
      */
-    private function resolveCineData(MedicalScan $scan, bool $isUsg, ?string $imagePath = null): array
+    private function resolveCineData(MedicalScan $scan, bool $isUsg, ?string $imagePath = null, bool $forceSampleSeries = false): array
     {
-        // 1. Cek langsung dari atribut model jika scan adalah cine
-        if ($scan->is_cine && !empty($scan->cine_frames_dir)) {
+        if (!$forceSampleSeries && $scan->is_cine && !empty($scan->cine_frames_dir)) {
             $framesPath = public_path($scan->cine_frames_dir);
             $frames = [];
             if (is_dir($framesPath)) {
@@ -1197,20 +1205,22 @@ class PatientScanController extends Controller
                 if ($files) {
                     sort($files);
                     foreach ($files as $f) {
-                        $frames[] = asset($scan->cine_frames_dir . '/' . basename($f));
+                        $frames[] = asset(trim($scan->cine_frames_dir, '/') . '/' . basename($f));
                     }
                 }
             }
+            $hasVideo = !empty($scan->cine_video_path) || !empty($frames);
             return [
-                'is_cine'     => true,
-                'frame_count' => $scan->frame_count ?: count($frames),
-                'cine_fps'    => $scan->cine_fps ?: 15.0,
-                'video_path'  => $scan->cine_video_path ? asset($scan->cine_video_path) : null,
-                'frames'      => $frames,
+                'is_cine'            => true,
+                'frame_count'        => $scan->frame_count ?: count($frames),
+                'cine_fps'           => $scan->cine_fps ?: 15.0,
+                'video_path'         => $scan->cine_video_path ? asset($scan->cine_video_path) : null,
+                'video_stream_url'   => $hasVideo ? route('scans.download-mp4', $scan->id) : null,
+                'video_download_url' => $hasVideo ? route('scans.download-mp4', ['id' => $scan->id, 'download' => 1]) : null,
+                'frames'             => $frames,
             ];
         }
 
-        // 2. Fallback untuk sample USG jika manifest cine sample tersedia
         $pathToCheck = $imagePath ?: ($scan->preview_image_path ?: $scan->scan_image_path);
         if ($isUsg || ($pathToCheck && (str_contains($pathToCheck, 'usg') || str_contains($pathToCheck, 'cine')))) {
             $manifestPath = public_path('scan-assets/usg_cine/manifest.json');
@@ -1218,24 +1228,152 @@ class PatientScanController extends Controller
                 $manifest = json_decode(file_get_contents($manifestPath), true);
                 if ($manifest && !empty($manifest['frames'])) {
                     $frames = array_map(fn($f) => asset($f), $manifest['frames']);
+                    $streamParams = $forceSampleSeries ? ['id' => $scan->id, 'series' => 'sample_usg'] : ['id' => $scan->id];
+                    $dlParams = $streamParams + ['download' => 1];
                     return [
-                        'is_cine'     => true,
-                        'frame_count' => $manifest['frame_count'] ?? count($frames),
-                        'cine_fps'    => $manifest['fps'] ?? 19.0,
-                        'video_path'  => !empty($manifest['video_url']) ? asset($manifest['video_url']) : asset('scan-assets/usg_cine/sample_usg.mp4'),
-                        'frames'      => $frames,
+                        'is_cine'            => true,
+                        'frame_count'        => $manifest['frame_count'] ?? count($frames),
+                        'cine_fps'           => $manifest['fps'] ?? 19.0,
+                        'video_path'         => !empty($manifest['video_url']) ? asset($manifest['video_url']) : asset('scan-assets/usg_cine/sample_usg.mp4'),
+                        'video_stream_url'   => route('scans.download-mp4', $streamParams),
+                        'video_download_url' => route('scans.download-mp4', $dlParams),
+                        'frames'             => $frames,
                     ];
                 }
             }
         }
 
         return [
-            'is_cine'     => false,
-            'frame_count' => 1,
-            'cine_fps'    => null,
-            'video_path'  => null,
-            'frames'      => [],
+            'is_cine'            => false,
+            'frame_count'        => 1,
+            'cine_fps'           => null,
+            'video_path'         => null,
+            'video_stream_url'   => null,
+            'video_download_url' => null,
+            'frames'             => [],
         ];
+    }
+
+    /**
+     * Memeriksa cepat apakah file MP4 menggunakan codec H.264/VP9 (bukan mp4v/FMP4 lama).
+     */
+    private function isBrowserPlayableMp4(string $filePath): bool
+    {
+        if (!file_exists($filePath) || !is_file($filePath) || filesize($filePath) < 64) {
+            return false;
+        }
+        $fp = @fopen($filePath, 'rb');
+        if (!$fp) {
+            return false;
+        }
+        $size = filesize($filePath);
+        $head = fread($fp, min(16384, $size));
+        $tail = '';
+        if ($size > 16384) {
+            fseek($fp, max(0, $size - 16384));
+            $tail = fread($fp, 16384);
+        }
+        fclose($fp);
+        $chunk = $head . $tail;
+        return str_contains($chunk, 'avc1') || str_contains($chunk, 'avcC') || str_contains($chunk, 'vp09');
+    }
+
+    /**
+     * Streaming & Unduh Video MP4 Cine Loop (Otomatis memastikan codec H.264 Faststart agar tampil di browser & media player)
+     */
+    public function downloadMp4(Request $request, string $id)
+    {
+        $scan = MedicalScan::findOrFail($id);
+        $useSampleUsg = $request->query('series') === 'sample_usg';
+
+        $relVideoPath = null;
+        $relFramesDir = null;
+        $fps = (float) ($scan->cine_fps ?: 15.0);
+
+        if (!$useSampleUsg && $scan->is_cine) {
+            $relVideoPath = $scan->cine_video_path;
+            $relFramesDir = $scan->cine_frames_dir;
+        }
+
+        if (empty($relVideoPath)) {
+            $mUpper = strtoupper($scan->modality ?? '');
+            $isUsg = $useSampleUsg || str_contains($mUpper, 'USG') || str_contains($mUpper, 'ULTRASOUND') || $mUpper === 'US' || str_starts_with($mUpper, 'US ');
+            if ($isUsg && file_exists(public_path('scan-assets/usg_cine/manifest.json'))) {
+                $manifest = json_decode(file_get_contents(public_path('scan-assets/usg_cine/manifest.json')), true);
+                $relVideoPath = $manifest['video_url'] ?? 'scan-assets/usg_cine/sample_usg.mp4';
+                $relFramesDir = 'scan-assets/usg_cine/frames';
+                $fps = (float) ($manifest['fps'] ?? 19.0);
+            }
+        }
+
+        if (empty($relVideoPath) || str_contains($relVideoPath, '..')) {
+            abort(404, 'Video MP4 cine tidak tersedia untuk pemeriksaan ini.');
+        }
+
+        $cleanRelVideo = ltrim(str_replace(['\\', '/'], DIRECTORY_SEPARATOR, $relVideoPath), DIRECTORY_SEPARATOR);
+        $videoFile = public_path($cleanRelVideo);
+
+        if (!$this->isBrowserPlayableMp4($videoFile)) {
+            $python = $this->getPythonBinary() ?: 'python';
+            $script = base_path('medical_engine' . DIRECTORY_SEPARATOR . 'cine_extractor.py');
+            if ($relFramesDir && !str_contains($relFramesDir, '..')) {
+                $framesAbs = public_path(ltrim(str_replace(['\\', '/'], DIRECTORY_SEPARATOR, $relFramesDir), DIRECTORY_SEPARATOR));
+                if (is_dir($framesAbs) && file_exists($script)) {
+                    \Illuminate\Support\Facades\Process::timeout(45)->run([
+                        $python,
+                        $script,
+                        $framesAbs,
+                        '--rebuild-from-frames',
+                        '--mp4-out', $videoFile,
+                        '--fps', (string) $fps,
+                    ]);
+                }
+            } elseif (!empty($scan->dicom_raw_path) && !str_contains($scan->dicom_raw_path, '..')) {
+                $dcmClean = ltrim(str_replace(['\\', '/'], DIRECTORY_SEPARATOR, $scan->dicom_raw_path), DIRECTORY_SEPARATOR);
+                $dcmAbs = file_exists(storage_path('app/public/' . $dcmClean))
+                    ? storage_path('app/public/' . $dcmClean)
+                    : base_path($dcmClean);
+                if (file_exists($dcmAbs) && file_exists($script)) {
+                    $outDir = dirname($videoFile);
+                    $webPrefix = trim(str_replace('\\', '/', dirname($relVideoPath)), '/');
+                    $baseName = pathinfo($videoFile, PATHINFO_FILENAME);
+                    \Illuminate\Support\Facades\Process::timeout(45)->run([
+                        $python,
+                        $script,
+                        $dcmAbs,
+                        '--out-dir', $outDir,
+                        '--web-prefix', $webPrefix,
+                        '--base-name', $baseName,
+                    ]);
+                }
+            }
+        }
+
+        if (!file_exists($videoFile) || !is_file($videoFile)) {
+            abort(404, 'Berkas video MP4 tidak ditemukan di server.');
+        }
+
+        $real = realpath($videoFile);
+        $publicReal = realpath(public_path());
+        if (!$real || !$publicReal || !str_starts_with($real, $publicReal)) {
+            abort(403, 'Akses berkas video tidak diizinkan.');
+        }
+
+        $cleanName = preg_replace('/[^A-Za-z0-9_\-]/', '_', $scan->patient_name ?: ('Scan_' . $scan->id));
+        $downloadFilename = "HyuPACS_{$cleanName}_{$scan->id}.mp4";
+
+        if ($request->boolean('download')) {
+            return response()->download($real, $downloadFilename, [
+                'Content-Type'  => 'video/mp4',
+                'Cache-Control' => 'no-store, no-cache, must-revalidate',
+            ]);
+        }
+
+        return response()->file($real, [
+            'Content-Type'        => 'video/mp4',
+            'Content-Disposition' => 'inline; filename="' . $downloadFilename . '"',
+            'Accept-Ranges'       => 'bytes',
+        ]);
     }
 
     /**
@@ -1339,90 +1477,134 @@ class PatientScanController extends Controller
         $cine = $this->resolveCineData($scan, $isUsg);
 
         return response()->json([
-            'status'      => 'success',
-            'scan_id'     => $scan->id,
-            'is_cine'     => $cine['is_cine'],
-            'frame_count' => $cine['frame_count'],
-            'cine_fps'    => $cine['cine_fps'],
-            'video_path'  => $cine['video_path'],
-            'frames'      => $cine['frames'],
+            'status'             => 'success',
+            'scan_id'            => $scan->id,
+            'is_cine'            => $cine['is_cine'],
+            'frame_count'        => $cine['frame_count'],
+            'cine_fps'           => $cine['cine_fps'],
+            'video_path'         => $cine['video_path'],
+            'video_stream_url'   => $cine['video_stream_url'],
+            'video_download_url' => $cine['video_download_url'],
+            'frames'             => $cine['frames'],
         ]);
     }
 
     /**
-     * Upload & Impor Langsung Berkas DICOM (.dcm atau .cin) dari Web
+     * Upload & Impor Langsung Berkas DICOM (.dcm / .cin) atau Video Cine (.mp4 / .mov / .avi / .webm) dari Web
      */
     public function importDicomFile(Request $request)
     {
+        @set_time_limit(120);
+
         $request->validate([
-            'dicom_file' => 'required|file|max:102400', // max 100MB
+            'dicom_file' => 'required|file|max:204800', // max 200MB
         ]);
 
         $file = $request->file('dicom_file');
         $origName = $file->getClientOriginalName();
         $ext = strtolower($file->getClientOriginalExtension());
 
-        if (!in_array($ext, ['dcm', 'cin', 'dicom', 'raw']) && !str_ends_with(strtolower($origName), '.cin') && !str_ends_with(strtolower($origName), '.dcm')) {
-            return back()->with('error', 'Hanya berkas dengan format .dcm, .cin, atau DICOM valid yang didukung.');
+        $dicomExts = ['dcm', 'cin', 'dicom', 'raw'];
+        $videoExts = ['mp4', 'mov', 'avi', 'webm'];
+
+        $isVideoUpload = in_array($ext, $videoExts, true);
+        $isDicomUpload = in_array($ext, $dicomExts, true)
+            || str_ends_with(strtolower($origName), '.cin')
+            || str_ends_with(strtolower($origName), '.dcm');
+
+        if (!$isVideoUpload && !$isDicomUpload) {
+            return back()->with('error', 'Format berkas tidak didukung. Gunakan file .dcm, .cin, atau video .mp4 / .mov / .avi / .webm.');
         }
 
         $now = now();
         $subfolder = $now->format('Y/m');
-        $targetDir = storage_path("app/public/scans/{$subfolder}");
+        $targetDir = $isVideoUpload
+            ? storage_path("app/public/imports/{$subfolder}")
+            : storage_path("app/public/scans/{$subfolder}");
         if (!file_exists($targetDir)) mkdir($targetDir, 0755, true);
 
         $safeName = preg_replace('/[^A-Za-z0-9_\-\.]/', '_', $origName);
         $savedFilename = time() . '_' . $safeName;
         $file->move($targetDir, $savedFilename);
-        $fullDcmPath = $targetDir . DIRECTORY_SEPARATOR . $savedFilename;
-        $relDcmPath = "scans/{$subfolder}/{$savedFilename}";
+        $fullSourcePath = $targetDir . DIRECTORY_SEPARATOR . $savedFilename;
+        $relDcmPath = $isVideoUpload ? null : "scans/{$subfolder}/{$savedFilename}";
 
-        // Jalankan Python untuk ekstraksi metadata & frame cine
         $python = $this->getPythonBinary() ?: 'python';
         $dirName = pathinfo($savedFilename, PATHINFO_FILENAME);
         $outBase = public_path("scan-assets/cine/{$dirName}");
         $webPrefix = "scan-assets/cine/{$dirName}";
         if (!file_exists($outBase)) mkdir($outBase, 0755, true);
 
-        $escapedPath = addslashes($fullDcmPath);
-        $escapedOut = addslashes($outBase);
         $baseFn = 'import_' . time();
+        $scriptFile = base_path('medical_engine' . DIRECTORY_SEPARATOR . 'cine_extractor.py');
 
-        $extractScript = "import json, pydicom\n"
-            . "from medical_engine.cine_extractor import extract_dicom_cine\n"
-            . "ds = pydicom.dcmread(r'{$escapedPath}', force=True)\n"
-            . "res = extract_dicom_cine(ds, r'{$escapedOut}', '{$webPrefix}', '{$baseFn}')\n"
-            . "res['patient_name'] = str(ds.get('PatientName', 'Pasien Impor')).replace('^', ' ').strip()\n"
-            . "res['patient_id'] = str(ds.get('PatientID', 'IMP-" . time() . "')).strip()\n"
-            . "res['modality'] = str(ds.get('Modality', 'US')).strip()\n"
-            . "res['study_description'] = str(ds.get('StudyDescription', 'Impor DICOM / Cine')).strip()\n"
-            . "res['station_name'] = str(ds.get('StationName', 'WORKSTATION_IMPORT')).strip()\n"
-            . "print(json.dumps(res))\n";
-
+        $meta = null;
         try {
-            $run = \Illuminate\Support\Facades\Process::timeout(25)->run([$python, '-c', $extractScript]);
-            $output = trim($run->output());
-            $meta = json_decode($output, true);
+            if ($isVideoUpload) {
+                $run = \Illuminate\Support\Facades\Process::timeout(90)->run([
+                    $python,
+                    $scriptFile,
+                    $fullSourcePath,
+                    '--import-video',
+                    '--out-dir', $outBase,
+                    '--web-prefix', $webPrefix,
+                    '--base-name', $baseFn,
+                ]);
+                $output = trim($run->output());
+                $meta = json_decode($output, true);
+                if (is_array($meta)) {
+                    $cleanTitle = trim(preg_replace('/[_\-]+/', ' ', pathinfo($origName, PATHINFO_FILENAME))) ?: 'Video Medis MP4';
+                    $meta['patient_name'] = $cleanTitle;
+                    $meta['patient_id'] = 'VID-' . date('YmdHis');
+                    $meta['modality'] = 'Cine Video (MP4)';
+                    $meta['study_description'] = "Impor Video {$origName}";
+                    $meta['station_name'] = 'MP4_VIDEO_IMPORT';
+                }
+            } else {
+                $escapedPath = addslashes($fullSourcePath);
+                $escapedOut = addslashes($outBase);
+                $extractScript = "import json, pydicom\n"
+                    . "from medical_engine.cine_extractor import extract_dicom_cine\n"
+                    . "ds = pydicom.dcmread(r'{$escapedPath}', force=True)\n"
+                    . "res = extract_dicom_cine(ds, r'{$escapedOut}', '{$webPrefix}', '{$baseFn}')\n"
+                    . "res['patient_name'] = str(ds.get('PatientName', 'Pasien Impor')).replace('^', ' ').strip()\n"
+                    . "res['patient_id'] = str(ds.get('PatientID', 'IMP-" . time() . "')).strip()\n"
+                    . "res['modality'] = str(ds.get('Modality', 'US')).strip()\n"
+                    . "res['study_description'] = str(ds.get('StudyDescription', 'Impor DICOM / Cine')).strip()\n"
+                    . "res['station_name'] = str(ds.get('StationName', 'WORKSTATION_IMPORT')).strip()\n"
+                    . "print(json.dumps(res))\n";
+
+                $run = \Illuminate\Support\Facades\Process::timeout(60)->run([$python, '-c', $extractScript]);
+                $output = trim($run->output());
+                $meta = json_decode($output, true);
+            }
         } catch (\Throwable $e) {
             $meta = null;
         }
 
+        if (!is_array($meta) || empty($meta['poster_rel']) || (int) ($meta['frame_count'] ?? 0) < 1) {
+            $errMsg = is_array($meta) && !empty($meta['error'])
+                ? $meta['error']
+                : 'Gagal mengekstrak frame atau video dari berkas yang diunggah. Pastikan berkas tidak rusak.';
+            return back()->with('error', "Gagal mengimpor {$origName}: {$errMsg}");
+        }
+
         $isCine = !empty($meta['is_cine']);
-        $frameCount = $meta['frame_count'] ?? 1;
-        $fps = $meta['fps'] ?? 15.0;
+        $frameCount = (int) ($meta['frame_count'] ?? 1);
+        $fps = (float) ($meta['fps'] ?? 15.0);
         $posterRel = $meta['poster_rel'] ?? null;
         $videoRel = $meta['video_rel'] ?? null;
         $framesDirRel = $meta['frames_dir_rel'] ?? null;
         $patientName = (!empty($meta['patient_name']) && $meta['patient_name'] !== 'UNKNOWN') ? $meta['patient_name'] : 'Pasien Impor ' . strtoupper($ext);
         $patientId = (!empty($meta['patient_id']) && $meta['patient_id'] !== 'UNKNOWN') ? $meta['patient_id'] : 'IMP-' . date('YmdHis');
         $modality = $meta['modality'] ?? ($isCine ? 'US' : 'DX');
-        $studyDesc = $meta['study_description'] ?? ($isCine ? 'USG Cine Loop' : 'Pemeriksaan Radiologi');
+        $studyDesc = $meta['study_description'] ?? ($isCine ? 'Cine Loop' : 'Pemeriksaan Radiologi');
 
         $scan = MedicalScan::create([
             'patient_id'         => $patientId,
             'accession_number'   => 'ACC-IMP-' . date('YmdHis'),
             'patient_name'       => $patientName,
-            'modality'           => $isCine ? ($modality . ' (Cine Loop)') : $modality,
+            'modality'           => $isCine && !str_contains($modality, 'Cine') ? ($modality . ' (Cine Loop)') : $modality,
             'study_description'  => $studyDesc,
             'mcu_status'         => 'rontgen_selesai',
             'station_name'       => $meta['station_name'] ?? 'IMPOR_FILE',
@@ -1434,7 +1616,7 @@ class PatientScanController extends Controller
             'cine_fps'           => $fps,
             'cine_video_path'    => $videoRel,
             'cine_frames_dir'    => $framesDirRel,
-            'order_notes'        => "Diimpor langsung dari berkas {$origName} (" . ($isCine ? "Cine Loop {$frameCount} frames" : "Single Frame") . ").",
+            'order_notes'        => "Diimpor langsung dari berkas {$origName} (" . ($isCine ? "Cine Loop {$frameCount} frames @ {$fps} FPS" : "Single Frame") . ").",
         ]);
 
         return redirect()->route('scans.show', $scan->id)->with('success', "Berkas {$origName} berhasil diimpor! Viewer siap dengan " . ($isCine ? "mode Cine Loop ({$frameCount} frames)" : "mode citra statis") . ".");
