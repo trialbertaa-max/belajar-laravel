@@ -621,16 +621,16 @@
             transform: translateX(-50%);
             display: flex;
             align-items: center;
-            gap: 0.6rem;
+            flex-wrap: nowrap;
+            gap: 0.65rem;
             background: rgba(15, 23, 42, 0.94);
             backdrop-filter: blur(8px);
             border: 1px solid rgba(56, 189, 248, 0.45);
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.75), 0 0 15px rgba(56, 189, 248, 0.2);
-            padding: 0.35rem 0.75rem;
+            padding: 0.38rem 0.8rem;
             border-radius: 9999px;
             z-index: 15;
-            max-width: 92%;
-            width: 480px;
+            width: min(580px, 94%);
             user-select: none;
             transition: all 0.2s ease;
         }
@@ -642,6 +642,7 @@
             display: flex;
             align-items: center;
             gap: 0.3rem;
+            flex-shrink: 0;
         }
         .btn-cine-action {
             background: rgba(30, 41, 59, 0.9);
@@ -655,6 +656,7 @@
             justify-content: center;
             font-size: 0.72rem;
             cursor: pointer;
+            flex-shrink: 0;
             transition: all 0.15s ease;
         }
         .btn-cine-action:hover {
@@ -676,14 +678,16 @@
             color: #020617;
         }
         .cine-slider-wrap {
-            flex: 1;
+            flex: 1 1 auto;
             display: flex;
             align-items: center;
-            gap: 0.5rem;
+            gap: 0.55rem;
             min-width: 0;
         }
         .cine-scrubber {
-            flex: 1;
+            flex: 1 1 80px;
+            min-width: 60px;
+            width: 100%;
             -webkit-appearance: none;
             appearance: none;
             height: 5px;
@@ -710,22 +714,29 @@
         }
         .cine-frame-indicator {
             font-family: 'JetBrains Mono', monospace;
-            font-size: 0.68rem;
+            font-size: 0.7rem;
+            font-variant-numeric: tabular-nums;
             color: #38bdf8;
             font-weight: 600;
             white-space: nowrap;
-            min-width: 48px;
+            flex-shrink: 0;
             text-align: right;
+            padding: 0 0.15rem;
         }
         .cine-controls-right {
             display: flex;
             align-items: center;
             gap: 0.4rem;
+            flex-shrink: 0;
+            padding-left: 0.45rem;
+            border-left: 1px solid rgba(148, 163, 184, 0.2);
         }
         .cine-fps-group {
             display: flex;
             align-items: center;
             gap: 0.25rem;
+            flex-shrink: 0;
+            white-space: nowrap;
         }
         .cine-fps-dropdown {
             background: #0f172a;
@@ -748,6 +759,7 @@
             font-size: 0.8rem;
             padding: 2px 4px;
             opacity: 0.7;
+            flex-shrink: 0;
             transition: opacity 0.15s;
         }
         .btn-cine-mode:hover, .btn-cine-mode.active {
@@ -756,14 +768,17 @@
         .btn-cine-video-export {
             display: inline-flex;
             align-items: center;
-            gap: 2px;
-            padding: 2px 6px;
-            border-radius: 4px;
+            gap: 3px;
+            padding: 3px 8px;
+            border-radius: 5px;
             background: rgba(56, 189, 248, 0.15);
             border: 1px solid rgba(56, 189, 248, 0.35);
             color: #38bdf8;
-            font-size: 0.65rem;
+            font-size: 0.66rem;
             font-weight: 700;
+            line-height: 1.2;
+            white-space: nowrap;
+            flex-shrink: 0;
             text-decoration: none;
             transition: all 0.15s;
         }
